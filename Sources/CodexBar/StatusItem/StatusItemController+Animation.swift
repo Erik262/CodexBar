@@ -347,7 +347,10 @@ extension StatusItemController {
             "icons=\(self.settings.stackedBarsShowIcons ? "1" : "0")",
             "highContrast=\(self.shouldUseHighContrastStatusItemContent ? "1" : "0")",
         ] + rowSignatures).joined(separator: "|")
-        let canSkipCachedRender = self.prepareButtonForImageOnlyCacheHit(button)
+        let canSkipCachedRender = Self.prepareButtonForImageOnlyCacheHit(
+            button,
+            highContrast: self.shouldUseHighContrastStatusItemContent,
+            isDebugApp: Self.isDebugApp(bundleIdentifier: Bundle.main.bundleIdentifier))
         if self.shouldSkipMergedIconRender(signature), canSkipCachedRender {
             self.noteIconPerfRender(skipped: true)
             return true
