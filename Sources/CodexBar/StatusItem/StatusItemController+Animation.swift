@@ -347,7 +347,10 @@ extension StatusItemController {
             "icons=\(self.settings.stackedBarsShowIcons ? "1" : "0")",
             "highContrast=\(self.shouldUseHighContrastStatusItemContent ? "1" : "0")",
         ] + rowSignatures).joined(separator: "|")
-        let canSkipCachedRender = self.prepareButtonForImageOnlyCacheHit(button)
+        let canSkipCachedRender = Self.prepareButtonForImageOnlyCacheHit(
+            button,
+            highContrast: self.shouldUseHighContrastStatusItemContent,
+            isDebugApp: Self.isDebugApp(bundleIdentifier: Bundle.main.bundleIdentifier))
         if self.shouldSkipMergedIconRender(signature), canSkipCachedRender {
             self.noteIconPerfRender(skipped: true)
             return true
@@ -443,10 +446,10 @@ extension StatusItemController {
             return wasCached
         }
 
-        if showBrandPercent,
+        if showBrandPercent || IconRemainingResolver.usesNeutralGlyph(provider: provider, snapshot: snapshot),
            let brand = self.brandIcon(provider)
         {
-            let displayText = self.menuBarDisplayText(for: provider, snapshot: snapshot)
+            let displayText = showBrandPercent ? self.menuBarDisplayText(for: provider, snapshot: snapshot) : nil
             let displayedImage = warningFlash ? Self.quotaWarningFlashImage(base: brand) : brand
             let signature = [
                 "mode=brandPercent",
@@ -512,7 +515,10 @@ extension StatusItemController {
         let activity = merged ? "anim=\(needsAnimation ? 1 : 0)" : "loading=\(isLoading ? 1 : 0)"
         let statusIndicator = self.menuBarIconStatusIndicator(for: provider)
         // Brand + percent returns above; remaining paths are image-only apart from the debug marker.
-        let canSkipCachedRender = self.prepareButtonForImageOnlyCacheHit(button)
+        let canSkipCachedRender = Self.prepareButtonForImageOnlyCacheHit(
+            button,
+            highContrast: self.shouldUseHighContrastStatusItemContent,
+            isDebugApp: Self.isDebugApp(bundleIdentifier: Bundle.main.bundleIdentifier))
         if let morphProgress {
             let signature = [
                 "mode=morph",
@@ -726,8 +732,12 @@ extension StatusItemController {
             && self.settings.menuBarIconStyle == .iconAndPercent
     }
 
-    func prepareButtonForImageOnlyCacheHit(_ button: NSStatusBarButton) -> Bool {
-        if self.shouldUseHighContrastStatusItemContent {
+    static func prepareButtonForImageOnlyCacheHit(
+        _ button: NSButton,
+        highContrast: Bool,
+        isDebugApp: Bool) -> Bool
+    {
+        if highContrast {
             guard button.image == nil,
                   button.imagePosition == .noImage,
                   button.attributedTitle.length > 0
@@ -738,10 +748,12 @@ extension StatusItemController {
                 effectiveRange: nil) is NSTextAttachment
         }
 
+        guard button.image != nil else { return false }
+
         let value = Self.buttonTitle(
             nil,
             hasImage: true,
-            isDebugApp: Self.isDebugApp(bundleIdentifier: Bundle.main.bundleIdentifier))
+            isDebugApp: isDebugApp)
         if button.title != value {
             button.title = value
         }
@@ -1252,9 +1264,7 @@ extension StatusItemController {
 
     private func defaultProviderForUnifiedIcon() -> ProviderInstanceID {
         let active = self.store.enabledFirstPartyProvidersForDisplay()
-        let overview = self.settings.resolvedMergedOverviewProviders(
-            activeProviders: self.overviewProviderIDs(enabledProviders: active),
-            maxVisibleProviders: SettingsStore.mergedOverviewProviderLimit)
+        let overview = self.visibleOverviewProviderIDs(enabledProviders: active)
         let allowsPlugins = self.shouldMergeIcons && self.settings.unifiedIconSource == .currentSelection
         let localEnabled = Set(self.store.enabledProviders())
         let enabled = self.store.enabledProvidersForDisplay().filter { instanceID in
