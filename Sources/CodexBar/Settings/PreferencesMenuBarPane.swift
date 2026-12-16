@@ -28,11 +28,11 @@ struct MenuBarPane: View {
         self.settings.mergeIcons ? self.mergedIconPresentation.effectiveStyle : nil
     }
 
-    /// Stacked bars draw their own image and Stacked text rows need Icon & percent, so the style picker
+    /// Stacked bars draw their own image and Stacked or 2×2 text rows need Icon & percent, so the style picker
     /// only matters for separate items and the switcher.
     private var showsIconStylePicker: Bool {
         switch self.combinedStyle {
-        case .bars?, .stacked?: false
+        case .bars?, .stacked?, .grid?: false
         default: true
         }
     }
@@ -123,7 +123,7 @@ struct MenuBarPane: View {
     private func setCombinedStyle(_ style: MergedIconDisplayStyle) {
         // Stacked text rows are built from Icon & percent layouts, so choosing them switches that style on
         // instead of silently falling back to the switcher.
-        if style == .stacked {
+        if style == .stacked || style == .grid {
             self.settings.menuBarIconStyle = .iconAndPercent
         }
         self.settings.mergedIconDisplayStyle = style
@@ -139,7 +139,7 @@ struct MenuBarPane: View {
         }
     }
 
-    private func stackedRowsSection(pair: MergedIconPresentation.Pair) -> some View {
+    private func stackedRowsSection(pair: MergedIconPresentation.Rows) -> some View {
         Section {
             self.stackedRowProviderPicker(
                 title: L("merge_icon_stacked_top_provider_title"),

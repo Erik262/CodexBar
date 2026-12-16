@@ -255,7 +255,7 @@ extension StatusItemController {
         }
         defer {
             let providers = self.stackedBarProvidersIfActive()
-                ?? self.stackedMergeIconProvidersIfActive().map { [$0.top, $0.bottom] }
+                ?? self.stackedMergeIconProvidersIfActive()?.providers
                 ?? self.primaryProviderForUnifiedIcon().firstPartyProvider.map { [$0] } ?? []
             self.updateMenuBarSourceDescription(for: button, providers: providers)
         }
@@ -265,7 +265,7 @@ extension StatusItemController {
         }
 
         if let rows = self.stackedMergeIconProvidersIfActive(),
-           let result = self.applyStoredStackedMenuBarLayoutIfNeeded(top: rows.top, bottom: rows.bottom)
+           let result = self.applyStoredStackedMenuBarLayoutIfNeeded(rows: rows)
         {
             return result
         }

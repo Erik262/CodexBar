@@ -46,7 +46,7 @@ struct StackedBarsIconTests {
     }
 
     @Test
-    func `stacked bars style persists separately from the text stack`() {
+    func `stacked bars style persists in the shared merged icon style`() {
         let defaults = InMemoryUserDefaults()
         let settings = testSettingsStore(suiteName: #function, userDefaults: defaults)
         settings.mergedIconDisplayStyle = .bars
@@ -54,12 +54,20 @@ struct StackedBarsIconTests {
 
         let reloaded = testSettingsStore(suiteName: #function, userDefaults: defaults)
         #expect(reloaded.mergedIconDisplayStyle == .bars)
-        #expect(!reloaded.mergeIconsStacked)
         #expect(reloaded.stackedBarsWindow == .weekly)
 
         reloaded.mergedIconDisplayStyle = .stacked
-        #expect(!reloaded.mergeIconsStackedBars)
-        #expect(reloaded.mergeIconsStacked)
+        let restacked = testSettingsStore(suiteName: #function, userDefaults: defaults)
+        #expect(restacked.mergedIconDisplayStyle == .stacked)
+    }
+
+    @Test
+    func `legacy stacked bars flag migrates to the bars style`() {
+        let defaults = InMemoryUserDefaults()
+        defaults.set(true, forKey: "mergeIconsStacked")
+        defaults.set(true, forKey: "mergeIconsStackedBars")
+        let settings = testSettingsStore(suiteName: #function, userDefaults: defaults)
+        #expect(settings.mergedIconDisplayStyle == .bars)
     }
 
     @Test

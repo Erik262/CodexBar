@@ -1,12 +1,13 @@
 import CodexBarCore
 
 struct MergedIconPresentation: Equatable {
-    struct Pair: Equatable {
+    struct Rows: Equatable {
         let top: UsageProvider
         let bottom: UsageProvider
+        var secondColumn: [UsageProvider] = []
 
         var providers: [UsageProvider] {
-            [self.top, self.bottom]
+            [self.top, self.bottom] + self.secondColumn
         }
     }
 
@@ -14,14 +15,10 @@ struct MergedIconPresentation: Equatable {
     let topSelection: UsageProvider?
     let bottomSelection: UsageProvider?
     let canStack: Bool
-    let stackedProviders: Pair?
+    let stackedProviders: Rows?
     /// Rows of the stacked-bars icon, top to bottom (2...3), or nil when that style is not active.
     let barProviders: [UsageProvider]?
-
-    var effectiveStyle: MergedIconDisplayStyle {
-        if self.barProviders != nil { return .bars }
-        return self.stackedProviders == nil ? .switcher : .stacked
-    }
+    let effectiveStyle: MergedIconDisplayStyle
 
     init(
         mergeIcons: Bool,
@@ -41,18 +38,30 @@ struct MergedIconPresentation: Equatable {
         self.bottomSelection = bottom
         self.canStack = mergeIcons && iconStyle == .iconAndPercent && providers.count >= 2
 
+        // Bars render as one image, so they work with every menu bar style.
+        let barsActive = mergeIcons && requestedStyle == .bars && providers.count >= 2
+        if barsActive {
+            self.effectiveStyle = .bars
+        } else {
+            self.effectiveStyle = self.canStack && requestedStyle != .bars ? requestedStyle : .switcher
+        }
+
         // Reserve explicit choices before filling Automatic; stale choices never erase persisted intent.
-        if self.canStack, requestedStyle == .stacked,
-           let resolvedTop = top ?? providers.first(where: { $0 != bottom }),
-           let resolvedBottom = bottom ?? providers.first(where: { $0 != resolvedTop })
+        if self.effectiveStyle == .grid {
+            self.stackedProviders = Rows(
+                top: providers[0],
+                bottom: providers[1],
+                secondColumn: Array(providers.dropFirst(2).prefix(2)))
+        } else if self.effectiveStyle == .stacked,
+                  let resolvedTop = top ?? providers.first(where: { $0 != bottom }),
+                  let resolvedBottom = bottom ?? providers.first(where: { $0 != resolvedTop })
         {
-            self.stackedProviders = Pair(top: resolvedTop, bottom: resolvedBottom)
+            self.stackedProviders = Rows(top: resolvedTop, bottom: resolvedBottom)
         } else {
             self.stackedProviders = nil
         }
 
-        // Bars render as one image, so they work with every menu bar style.
-        self.barProviders = mergeIcons && requestedStyle == .bars && providers.count >= 2
+        self.barProviders = barsActive
             ? Self.resolvedBarProviders(preferred: preferredBars, eligible: providers)
             : nil
     }
