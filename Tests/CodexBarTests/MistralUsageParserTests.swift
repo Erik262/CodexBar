@@ -1015,37 +1015,17 @@ struct MistralUsageSnapshotConversionTests {
 }
 
 struct MistralStrategyTests {
-    private struct StubClaudeFetcher: ClaudeUsageFetching {
-        func loadLatestUsage(model _: String) async throws -> ClaudeUsageSnapshot {
-            throw ClaudeUsageError.parseFailed("stub")
-        }
-
-        func debugRawProbe(model _: String) async -> String {
-            "stub"
-        }
-
-        func detectVersion() -> String? {
-            nil
-        }
-    }
-
     private func makeContext(
         sourceMode: ProviderSourceMode = .auto,
         settings: ProviderSettingsSnapshot? = nil,
         env: [String: String] = [:]) -> ProviderFetchContext
     {
         let browserDetection = BrowserDetection(cacheTTL: 0)
-        return ProviderFetchContext(
+        return ProviderFetchTestFixture.make(
             runtime: .cli,
             sourceMode: sourceMode,
-            includeCredits: false,
-            webTimeout: 1,
-            webDebugDumpHTML: false,
-            verbose: false,
             env: env,
             settings: settings,
-            fetcher: UsageFetcher(environment: env),
-            claudeFetcher: StubClaudeFetcher(),
             browserDetection: browserDetection)
     }
 
@@ -1106,7 +1086,7 @@ struct MistralStrategyTests {
         #expect(descriptor.metadata.cliName == "mistral")
         #expect(descriptor.metadata.defaultEnabled == false)
         #expect(descriptor.cli.name == "mistral")
-        #expect(descriptor.fetchPlan.sourceModes == [.auto, .web])
+        #expect(descriptor.fetchPlan.sourceModes == [.auto, .web, .api])
         #expect(descriptor.branding.iconResourceName == "ProviderIcon-mistral")
         #expect(descriptor.tokenCost.supportsTokenCost)
     }

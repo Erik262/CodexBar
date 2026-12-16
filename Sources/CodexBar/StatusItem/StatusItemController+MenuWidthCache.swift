@@ -61,7 +61,6 @@ extension StatusItemController {
         return MenuDescriptor.build(
             provider: provider,
             store: self.store,
-            settings: self.settings,
             account: self.account,
             managedCodexAccountCoordinator: self.managedCodexAccountCoordinator,
             codexAccountPromotionCoordinator: self.codexAccountPromotionCoordinator,
@@ -73,7 +72,6 @@ extension StatusItemController {
             includeAppActions: includeAppActions,
             pluginDashboardAvailable: pluginDashboardAvailable,
             codexWorkspacesMenuEnabled: codexWorkspacesMenuEnabled,
-            isKeepingAwake: self.agentSessions.isKeepingAwake,
             agentSessionsEnabled: self.settings.agentSessionsEnabled,
             agentSessionLabelStyle: self.settings.agentSessionLabelStyle,
             agentSessionsHideUnreachableHosts: self.settings.agentSessionsHideUnreachableHosts,

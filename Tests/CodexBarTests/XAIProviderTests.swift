@@ -268,25 +268,14 @@ struct XAIProviderTests {
 
         let snapshot = try await Self.fetch(previewBody: hasPreview
             ? #"{"coreInvoice":{"amountAfterVat":"350"}}"# : "{}")
-        let model = UsageMenuCardView.Model.make(.init(
+        let model = ProviderMenuCardTestFixture.make(
             provider: .xai,
             metadata: descriptor.metadata,
             snapshot: snapshot,
-            credits: nil,
-            creditsError: nil,
-            dashboardError: nil,
-            tokenSnapshot: nil,
-            tokenError: nil,
-            account: AccountInfo(email: nil, plan: nil),
-            isRefreshing: false,
-            lastError: nil,
             usageBarsShowUsed: true,
-            resetTimeDisplayStyle: .countdown,
-            tokenCostUsageEnabled: false,
             costSummaryInlineEnabled: true,
-            showOptionalCreditsAndExtraUsage: true,
             hidePersonalInfo: false,
-            now: Date(timeIntervalSince1970: 1_800_000_000)))
+            now: Date(timeIntervalSince1970: 1_800_000_000))
         #expect(model.providerCost?.spendLine == "Balance: $10.00")
         #expect(model.providerDetails.flatMap(\.rows).contains { $0.label == "Live remaining (est.)" } == hasPreview)
 
@@ -366,18 +355,11 @@ struct XAIProviderTests {
     }
 
     private static func context(environment: [String: String]) -> ProviderFetchContext {
-        ProviderFetchContext(
+        ProviderFetchTestFixture.make(
             runtime: .app,
             sourceMode: .api,
-            includeCredits: false,
-            webTimeout: 1,
-            webDebugDumpHTML: false,
-            verbose: false,
             env: environment,
-            settings: nil,
-            fetcher: UsageFetcher(environment: environment),
-            claudeFetcher: XAITestClaudeFetcher(),
-            browserDetection: BrowserDetection(cacheTTL: 0))
+            claudeFetcher: ProviderTestClaudeFetcher(error: ProviderPluginError.script("unused"), debug: "unused"))
     }
 
     private static func response(url: URL, body: String, statusCode: Int = 200) -> (Data, URLResponse) {
@@ -408,18 +390,4 @@ struct XAIProviderTests {
       "limitReached": false
     }
     """#
-}
-
-private struct XAITestClaudeFetcher: ClaudeUsageFetching {
-    func loadLatestUsage(model _: String) async throws -> ClaudeUsageSnapshot {
-        throw ProviderPluginError.script("unused")
-    }
-
-    func debugRawProbe(model _: String) async -> String {
-        "unused"
-    }
-
-    func detectVersion() -> String? {
-        nil
-    }
 }

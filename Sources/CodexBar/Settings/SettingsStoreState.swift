@@ -102,10 +102,9 @@ struct SettingsDefaultsState {
     var mergedOverviewLayoutRaw: String
     var mergedOverviewAllAccounts: Bool
     var switcherShowsIcons: Bool
-    var mergeIconsStacked: Bool
+    var mergedIconDisplayStyleRaw: String
     var mergeIconStackedTopProviderRaw: String?
     var mergeIconStackedBottomProviderRaw: String?
-    var mergeIconsStackedBars: Bool
     var stackedBarsProvidersRaw: [String]
     var stackedBarsWindowRaw: String
     var stackedBarsShowIcons: Bool

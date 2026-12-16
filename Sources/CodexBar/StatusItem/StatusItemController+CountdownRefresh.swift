@@ -159,7 +159,7 @@ extension StatusItemController {
             return barProviders.map(\.instanceID)
         }
         if let stackedProviders = self.stackedMergeIconProvidersIfActive() {
-            return [stackedProviders.top.instanceID, stackedProviders.bottom.instanceID]
+            return stackedProviders.providers.map(\.instanceID)
         }
         if self.shouldMergeIcons {
             return [self.primaryProviderForUnifiedIcon()]
